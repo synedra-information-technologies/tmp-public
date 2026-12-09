@@ -194,10 +194,10 @@ Write-Host '        ==============================================' -ForegroundC
 Write-Host ''
 Write-Host '        Ihre Daten wurden verschluesselt.'
 Write-Host ''
-Write-Host '        Liefern Sie innerhalb von 48 Stunden 500 g Gummibaerchen'
-Write-Host '        (NUR DIE ROTEN!) an den Schreibtisch der IT-Abteilung.'
+Write-Host '        Liefern Sie innerhalb von 48 Stunden mind. 500 g Gummibaerchen'
+Write-Host '        (NUR DIE ROTEN!) zu ITI !!!'
 Write-Host ''
-Write-Host '        Andernfalls werden alle Ihre Excel-Tabellen'
+Write-Host '        Andernfalls werden alle Ihre Dateien'
 Write-Host '        unwiderruflich in Comic Sans formatiert.'
 Pause $SkullPause
 
@@ -221,7 +221,7 @@ $sick = @'
            |       '-----'        '-----'       |
            |                                    |
             \             .-------.            /
-             '.          ( ~~~~~~~ )==============[||||||||||||     ] 39,8 Grad
+             '.          ( ~~~~~~~ )==============[||||||||||||     ]
                '-.        '-------'       .-'
                   '-.__________________.-'
 '@

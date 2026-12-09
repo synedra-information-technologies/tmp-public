@@ -15,7 +15,8 @@ param(
     [int]$TipsPause     = 20,
     [int]$WorkshopPause = 10,
     [int]$EndPause      = 60,
-    [int]$Volume        = 30,     # Lautstaerke 0-100
+    [int]$Volume        = 35,     # Lautstaerke 0-100 (massive.mp3)
+    [int]$Volume2       = 50,     # last.mp3 in Prozent von $Volume (50 = halb so laut)
     [switch]$TestAudio            # nur Musik pruefen: -TestAudio
 )
 
@@ -46,7 +47,7 @@ function Pause($t) {
 }
 
 function Write-Slow([string]$Text, [int]$Delay = 40) {
-	foreach ($c in $Text.ToCharArray()) { Write-Host $c -NoNewline; Start-Sleep -Milliseconds $Delay }
+	foreach ($c in $Text.ToCharArray()) { Write-Host $c -NoNewline; Pump; Start-Sleep -Milliseconds $Delay }
 	Write-Host ''
 }
 
@@ -76,7 +77,7 @@ function Pump {
 }
 
 # MP3 abspielen (liefert $null, wenn die Datei fehlt) - gleicher Player wie im Original
-function Start-Music([string]$File, [switch]$Loop) {
+function Start-Music([string]$File, [switch]$Loop, [double]$Factor = 1.0) {
 	$path = Join-Path $MusicDir $File
 	if (-not (Test-Path $path)) { return $null }
 	$p = New-Object System.Windows.Media.MediaPlayer
@@ -84,7 +85,7 @@ function Start-Music([string]$File, [switch]$Loop) {
 		$p.add_MediaEnded({ param($s, $e) $s.Position = [TimeSpan]::Zero; $s.Play() })
 	}
 	$p.Open([Uri]$path)
-	$p.Volume = $Volume / 100
+	$p.Volume = ($Volume / 100) * $Factor
 	$p.Play()
 	if ($Loop) { $script:LoopPlayer = $p; $script:LoopLastPos = [TimeSpan]::Zero; $script:LoopSince = Get-Date }
 	return $p
@@ -290,9 +291,6 @@ Write-Host '        Andernfalls werden alle Ihre Dateien'
 Write-Host '        unwiderruflich in Comic Sans formatiert.'
 Pause $SkullPause
 
-Stop-Music $player
-$player = $null
-
 ###### Seite 4: Markus ######
 Colors Black White
 Clear-Host
@@ -321,7 +319,10 @@ $sick = @'
                  '-......-'
 '@
 Write-Lines $sick 80
-Start-Sleep -Milliseconds 1500
+Pause 1.5
+
+Stop-Music $player        # erste Musik endet nach "HATSCHI"
+$player = $null
 Write-Host "`n"
 $Host.UI.RawUI.ForegroundColor = 'Red'
 Write-Slow ("   {0}.exe reagiert nicht." -f $Speaker)
@@ -341,7 +342,7 @@ $Christmas = Get-Date -Year $Today.Year -Month 12 -Day 24
 $DaysLeft = ($Christmas.Date - $Today.Date).Days
 
 Pause 2
-$player = Start-Music 'last.mp3'
+$player = Start-Music 'last.mp3' -Factor ($Volume2 / 100)
 Pause 4
 
 Colors Black Red

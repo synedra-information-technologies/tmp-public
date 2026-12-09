@@ -2,9 +2,12 @@
 # Cybersecurity Awareness - Christmas Attack
 # ==========================================
 
+$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 # download mp3 file if not exists
-iwr https://raw.githubusercontent.com/synedra-information-technologies/tmp-public/refs/heads/main/massive.mp3 -OutFile ./massive.mp3
-iwr https://raw.githubusercontent.com/synedra-information-technologies/tmp-public/refs/heads/main/last.mp3 -OutFile ./last.mp3
+$songPath = Join-Path $ScriptDir "massive.mp3"
+iwr https://raw.githubusercontent.com/synedra-information-technologies/tmp-public/refs/heads/main/massive.mp3 -OutFile $songPath
+$songPath = Join-Path $ScriptDir "last.mp3"
+iwr https://raw.githubusercontent.com/synedra-information-technologies/tmp-public/refs/heads/main/last.mp3 -OutFile $songPath
 
 
 

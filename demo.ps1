@@ -2,6 +2,12 @@
 # Cybersecurity Awareness - Christmas Attack
 # ==========================================
 
+# download mp3 file if not exists
+iwr https://raw.githubusercontent.com/synedra-information-technologies/tmp-public/refs/heads/main/massive.mp3 -OutFile ./massive.mp3
+iwr https://raw.githubusercontent.com/synedra-information-technologies/tmp-public/refs/heads/main/last.mp3 -OutFile ./last.mp3
+
+
+
 ###### Funktionen ######
 ###### Funktionen ######
 

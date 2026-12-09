@@ -321,8 +321,7 @@ $sick = @'
 Write-Lines $sick 80
 Pause 1.5
 
-Stop-Music $player        # erste Musik endet nach "HATSCHI"
-$player = $null
+
 Write-Host "`n"
 $Host.UI.RawUI.ForegroundColor = 'Red'
 Write-Slow ("   {0}.exe reagiert nicht." -f $Speaker)
@@ -333,6 +332,9 @@ Write-Slow '   Ursache: Virus. Diesmal ein echtes.'
 Start-Sleep -Milliseconds 600
 Write-Slow '   Stimme wurde in Quarantaene verschoben.'
 Pause $SpeakerPause
+
+Stop-Music $player        # erste Musik endet nach "HATSCHI"
+$player = $null
 
 ###### Seite 5: Musik + Empfehlungen ######
 Colors Black Green

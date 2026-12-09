@@ -15,7 +15,7 @@ param(
     [int]$TipsPause     = 20,
     [int]$WorkshopPause = 10,
     [int]$EndPause      = 60,
-    [int]$Volume        = 35      # Lautstaerke 0-100
+    [int]$Volume        = 0.35      # Lautstaerke 0-100
 )
 
 ###### Funktionen ######
@@ -58,7 +58,7 @@ function Start-Music([string]$File, [switch]$Loop) {
 	$path = Join-Path $MusicDir $File
 	if (-not (Test-Path $path)) { return $null }
 	try {
-		$p = New-Object -ComObject WMPlayer.OCX
+		$p = New-Object System.Windows.Media.MediaPlayer
 		$p.settings.autoStart = $false
 		$p.settings.volume = $Volume
 		$p.settings.setMode('loop', [bool]$Loop)

@@ -1,0 +1,3 @@
+= REQUIREMENTS =
+ - gesamten *Screen* sharen, nicht auf browser begrenzt
+ - Mit Audio teilen

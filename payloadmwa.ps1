@@ -14,7 +14,8 @@ param(
     [int]$SpeakerPause  = 8,
     [int]$TipsPause     = 20,
     [int]$WorkshopPause = 10,
-    [int]$EndPause      = 60
+    [int]$EndPause      = 60,
+    [int]$Volume        = 35      # Lautstaerke 0-100
 )
 
 ###### Funktionen ######
@@ -52,19 +53,32 @@ function Write-Lines([string]$Text, [int]$Delay = 60) {
 }
 
 # MP3 abspielen (liefert $null, wenn die Datei fehlt)
-function Start-Music([string]$File) {
+# Bevorzugt Windows Media Player (COM), weil der zuverlaessig in Schleife spielen kann.
+function Start-Music([string]$File, [switch]$Loop) {
 	$path = Join-Path $MusicDir $File
 	if (-not (Test-Path $path)) { return $null }
-	Add-Type -AssemblyName PresentationCore
-	$p = New-Object System.Windows.Media.MediaPlayer
-	$p.Open($path)
-	$p.Volume = 1.0
-	$p.Play()
-	return $p
+	try {
+		$p = New-Object -ComObject WMPlayer.OCX
+		$p.settings.autoStart = $false
+		$p.settings.volume = $Volume
+		$p.settings.setMode('loop', [bool]$Loop)
+		$p.URL = $path
+		$p.controls.play()
+		return $p
+	} catch {
+		# Fallback, falls WMP nicht installiert ist (spielt ohne Schleife)
+		Add-Type -AssemblyName PresentationCore
+		$p = New-Object System.Windows.Media.MediaPlayer
+		$p.Open($path)
+		$p.Volume = $Volume / 100
+		$p.Play()
+		return $p
+	}
 }
 
 function Stop-Music($p) {
-	if ($p) { $p.Stop(); $p.Close() }
+	if (-not $p) { return }
+	try { $p.controls.stop(); $p.close() } catch { try { $p.Stop(); $p.Close() } catch {} }
 }
 
 ###### Vorbereitung: MP3s lokal herunterladen ######
@@ -145,7 +159,7 @@ Clear-Host
 $user = "$env:USERPROFILE"
 
 Pause 2
-$player = Start-Music 'massive.mp3'
+$player = Start-Music 'massive.mp3' -Loop
 
 Write-Host ""
 Write-Host "Searching for user data..."
@@ -208,22 +222,28 @@ $player = $null
 Colors Black White
 Clear-Host
 Write-Host ''
-Write-Slow '   ... Moment.' 60
+Write-Slow '   Moment....' 120
+Pause 2
+Write-Host ''
+Write-Slow '   Nicht DIESER PC wurde infiziert ...' 60
 Pause 1
+Write-Slow ("   ... sondern {0}." -f $Speaker) 60
+Pause 2
 Write-Host ''
 $sick = @'
-                  .-""""""""""""""""""""-.
-               .-'                        '-.
-             .'     ~~~~~          ~~~~~     '.       ,
-            /                                  \    ( )
-           |       .-----.        .-----.       |    '
-           |      (   @   )      (   @   )      |
-           |       '-----'        '-----'       |
-           |                                    |
-            \             .-------.            /
-             '.          ( ~~~~~~~ )==============[||||||||||||     ]
-               '-.        '-------'       .-'
-                  '-.__________________.-'
+     #   #    ###    #####   ####    ####   #   #   ###    #
+     #   #   #   #     #    #       #       #   #    #     #
+     #####   #####     #     ###    #       #####    #     #
+     #   #   #   #     #        #   #       #   #    #
+     #   #   #   #     #    ####     ####   #   #   ###    #
+
+                 .-""""""-.          *    .   *
+               .'          '.     .    *        .
+              /   >      <   \  ~~~~~~~~~~~~~~~~~~~~~
+             |                |    *   .    *    .
+              \      (O)     /  ~~~~~~~~~~~~~~~~~~~~~
+               '.          .'     .      *     .
+                 '-......-'
 '@
 Write-Lines $sick 80
 Start-Sleep -Milliseconds 1500

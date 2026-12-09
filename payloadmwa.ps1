@@ -27,6 +27,7 @@ function Spinner($r) {
 	foreach ($i in 1..$r) {
 		if ($SymbolIndex -ge $Symbols.'Count') {$SymbolIndex = [byte] 0}
 		Write-Host -NoNewline -Object ("{0}`b" -f $Symbols[$SymbolIndex++])
+		Pump
 		Start-Sleep -Milliseconds 200
 	}
 }
@@ -39,7 +40,8 @@ function Colors($b, $f) {
 
 # $t ... Sleep in sec
 function Pause($t) {
-	Start-Sleep -Seconds $t
+	$end = (Get-Date).AddSeconds($t)
+	while ((Get-Date) -lt $end) { Pump; Start-Sleep -Milliseconds 100 }
 }
 
 function Write-Slow([string]$Text, [int]$Delay = 40) {
@@ -49,36 +51,30 @@ function Write-Slow([string]$Text, [int]$Delay = 40) {
 
 # Mehrzeiligen Text Zeile fuer Zeile ausgeben
 function Write-Lines([string]$Text, [int]$Delay = 60) {
-	foreach ($l in ($Text -split "`r?`n")) { Write-Host $l; Start-Sleep -Milliseconds $Delay }
+	foreach ($l in ($Text -split "`r?`n")) { Write-Host $l; Pump; Start-Sleep -Milliseconds $Delay }
 }
 
-# MP3 abspielen (liefert $null, wenn die Datei fehlt)
-# Bevorzugt Windows Media Player (COM), weil der zuverlaessig in Schleife spielen kann.
+# Windows-Nachrichten verarbeiten, damit Musik-Ereignisse (z. B. Ende -> Neustart) ankommen
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName PresentationCore
+function Pump { [System.Windows.Forms.Application]::DoEvents() }
+
+# MP3 abspielen (liefert $null, wenn die Datei fehlt) - gleicher Player wie im Original
 function Start-Music([string]$File, [switch]$Loop) {
 	$path = Join-Path $MusicDir $File
 	if (-not (Test-Path $path)) { return $null }
-	try {
-		$p = New-Object -ComObject WMPlayer.OCX
-		$p.settings.autoStart = $false
-		$p.settings.volume = $Volume
-		$p.settings.setMode('loop', [bool]$Loop)
-		$p.URL = $path
-		$p.controls.play()
-		return $p
-	} catch {
-		# Fallback, falls WMP nicht installiert ist (spielt ohne Schleife)
-		Add-Type -AssemblyName PresentationCore
-		$p = New-Object System.Windows.Media.MediaPlayer
-		$p.Open($path)
-		$p.Volume = $Volume / 100
-		$p.Play()
-		return $p
+	$p = New-Object System.Windows.Media.MediaPlayer
+	if ($Loop) {
+		$p.add_MediaEnded({ param($s, $e) $s.Position = [TimeSpan]::Zero; $s.Play() })
 	}
+	$p.Open([Uri]$path)
+	$p.Volume = $Volume / 100
+	$p.Play()
+	return $p
 }
 
 function Stop-Music($p) {
-	if (-not $p) { return }
-	try { $p.controls.stop(); $p.close() } catch { try { $p.Stop(); $p.Close() } catch {} }
+	if ($p) { $p.Stop(); $p.Close() }
 }
 
 ###### Vorbereitung: MP3s lokal herunterladen ######
@@ -174,6 +170,7 @@ Spinner 20
 
 foreach ($i in 1..550) {
     Write-Host "$([Math]::Floor($i * 0.1818181818182 * 100)/100)%"
+    Pump
     Start-Sleep -Milliseconds 10
 }
 

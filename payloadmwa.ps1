@@ -1,7 +1,7 @@
 # ==========================================
 # Cybersecurity Awareness - Christmas Attack
 # ==========================================
-# 100 % FAKE: Es werden keine Dateien gelesen, verändert oder verschlüsselt.
+# 100 % FAKE: Es werden keine Dateien gelesen, veraendert oder verschluesselt.
 # Einzige echte Aktion: Die beiden MP3s werden einmalig nach %USERPROFILE%\ChristmasAttackDemo geladen.
 #
 # Start:  Start-Demo.cmd doppelklicken
@@ -46,7 +46,7 @@ function Write-Slow([string]$Text, [int]$Delay = 40) {
 	Write-Host ''
 }
 
-# Mehrzeiligen Text Zeile für Zeile ausgeben
+# Mehrzeiligen Text Zeile fuer Zeile ausgeben
 function Write-Lines([string]$Text, [int]$Delay = 60) {
 	foreach ($l in ($Text -split "`r?`n")) { Write-Host $l; Start-Sleep -Milliseconds $Delay }
 }
@@ -79,7 +79,7 @@ foreach ($f in 'massive.mp3', 'last.mp3') {
 			Write-Host "Lade $f ..."
 			Invoke-WebRequest -Uri "$BaseUrl/$f" -OutFile $dst -UseBasicParsing -ErrorAction Stop
 		} catch {
-			Write-Warning "$f konnte nicht geladen werden - Demo läuft ohne diese Musik."
+			Write-Warning "$f konnte nicht geladen werden - Demo laeuft ohne diese Musik."
 		}
 	}
 }
@@ -141,7 +141,7 @@ $logo -split "`r?`n" | ForEach-Object {
 Spinner 40
 Clear-Host
 
-###### Seite 2: "Verschlüsselung" ######
+###### Seite 2: "Verschluesselung" ######
 $user = "$env:USERPROFILE"
 
 Pause 2
@@ -192,9 +192,9 @@ Write-Host '        ==============================================' -ForegroundC
 Write-Host '              DIESER PC WURDE INFIZIERT!' -ForegroundColor Yellow
 Write-Host '        ==============================================' -ForegroundColor Yellow
 Write-Host ''
-Write-Host '        Ihre Daten wurden verschlüsselt.'
+Write-Host '        Ihre Daten wurden verschluesselt.'
 Write-Host ''
-Write-Host '        Liefern Sie innerhalb von 48 Stunden 500 g Gummibärchen'
+Write-Host '        Liefern Sie innerhalb von 48 Stunden 500 g Gummibaerchen'
 Write-Host '        (NUR DIE ROTEN!) an den Schreibtisch der IT-Abteilung.'
 Write-Host ''
 Write-Host '        Andernfalls werden alle Ihre Excel-Tabellen'
@@ -221,7 +221,7 @@ $sick = @'
            |       '-----'        '-----'       |
            |                                    |
             \             .-------.            /
-             '.          ( ~~~~~~~ )==============[||||||||||||     ] 39,8 °C
+             '.          ( ~~~~~~~ )==============[||||||||||||     ] 39,8 Grad
                '-.        '-------'       .-'
                   '-.__________________.-'
 '@
@@ -235,7 +235,7 @@ Write-Host ''
 $Host.UI.RawUI.ForegroundColor = 'Cyan'
 Write-Slow '   Ursache: Virus. Diesmal ein echtes.'
 Start-Sleep -Milliseconds 600
-Write-Slow '   Stimme wurde in Quarantäne verschoben.'
+Write-Slow '   Stimme wurde in Quarantaene verschoben.'
 Pause $SpeakerPause
 
 ###### Seite 5: Musik + Empfehlungen ######
@@ -265,20 +265,20 @@ Write-Host "============================================================"
 Write-Host "       SICHERHEIT BEGINNT BEI JEDEM EINZELNEN!"
 Write-Host "============================================================"
 Write-Host ""
-Write-Host "USB-GERÄTE"
-Write-Host "    Schließe niemals unbekannte USB-Geräte an."
-Write-Host "    Auch Kabel können manipuliert sein."
+Write-Host "USB-GERAETE"
+Write-Host "    Schliesse niemals unbekannte USB-Geraete an."
+Write-Host "    Auch Kabel koennen manipuliert sein."
 Write-Host ""
-Write-Host "LINKS "&" ANHÄNGE"
-Write-Host "    Öffne keine verdächtigen Links oder Dateien."
-Write-Host "    Prüfe Absender und Zieladresse."
+Write-Host "LINKS & ANHAENGE"
+Write-Host "    Oeffne keine verdaechtigen Links oder Dateien."
+Write-Host "    Pruefe Absender und Zieladresse."
 Write-Host ""
-Write-Host "PASSWÖRTER"
-Write-Host "    Verwende starke Passwörter."
+Write-Host "PASSWOERTER"
+Write-Host "    Verwende starke Passwoerter."
 Write-Host "    Nutze den Passwortmanager und MFA."
 Write-Host ""
 Write-Host "MELDEN STATT IGNORIEREN"
-Write-Host "    Melde verdächtige Aktivitäten sofort bei ITI."
+Write-Host "    Melde verdaechtige Aktivitaeten sofort bei ITI."
 Write-Host "    Auch wenn du selbst einen Fehler gemacht hast!"
 Write-Host ""
 Write-Host "BILDSCHIRM SPERREN"
@@ -296,15 +296,15 @@ Colors Black Red
 Write-Host ""
 Write-Host "============================================================"
 Write-Host ""
-Write-Host "       Frohe Weihnachten wünschen euch eure ITIs."
+Write-Host "       Frohe Weihnachten wuenschen euch eure ITIs."
 Write-Host ""
 Write-Host "============================================================"
 Write-Host ""
-Write-Host "  (Keine Sorge: Auf diesem PC wurde keine Datei verändert.)" -ForegroundColor DarkGray
+Write-Host "  (Keine Sorge: Auf diesem PC wurde keine Datei veraendert.)" -ForegroundColor DarkGray
 
 ###### Ende ######
 Pause $EndPause                                   # Mindest-Standzeit, Tasten werden ignoriert
-try   { $Host.UI.RawUI.FlushInputBuffer() } catch {}  # zwischendurch gedrückte Tasten verwerfen
+try   { $Host.UI.RawUI.FlushInputBuffer() } catch {}  # zwischendurch gedrueckte Tasten verwerfen
 Write-Host "  [ Beliebige Taste zum Beenden ]" -ForegroundColor DarkGray
 try   { $null = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown') }
 catch { $null = Read-Host }

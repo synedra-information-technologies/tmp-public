@@ -15,7 +15,8 @@ param(
     [int]$TipsPause     = 20,
     [int]$WorkshopPause = 10,
     [int]$EndPause      = 60,
-    [int]$Volume        = 0.35      # Lautstaerke 0-100
+    [int]$Volume        = 30,     # Lautstaerke 0-100
+    [switch]$TestAudio            # nur Musik pruefen: -TestAudio
 )
 
 ###### Funktionen ######
@@ -57,54 +58,118 @@ function Write-Lines([string]$Text, [int]$Delay = 60) {
 # Windows-Nachrichten verarbeiten, damit Musik-Ereignisse (z. B. Ende -> Neustart) ankommen
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName PresentationCore
-function Pump { [System.Windows.Forms.Application]::DoEvents() }
+$script:LoopPlayer = $null
+$script:LoopLastPos = [TimeSpan]::Zero
+$script:LoopSince   = Get-Date
+function Pump {
+	[System.Windows.Forms.Application]::DoEvents()
+	# Zweite Absicherung fuer die Schleife: steht die Position > 1 s still, ist der Titel zu Ende -> neu starten
+	$lp = $script:LoopPlayer
+	if ($lp) {
+		$pos = $lp.Position
+		if ($pos -ne $script:LoopLastPos) { $script:LoopLastPos = $pos; $script:LoopSince = Get-Date }
+		elseif (((Get-Date) - $script:LoopSince).TotalSeconds -gt 1 -and $pos -gt [TimeSpan]::Zero) {
+			$lp.Position = [TimeSpan]::Zero; $lp.Play()
+			$script:LoopLastPos = [TimeSpan]::Zero; $script:LoopSince = Get-Date
+		}
+	}
+}
 
 # MP3 abspielen (liefert $null, wenn die Datei fehlt) - gleicher Player wie im Original
 function Start-Music([string]$File, [switch]$Loop) {
 	$path = Join-Path $MusicDir $File
 	if (-not (Test-Path $path)) { return $null }
-	try {
-		$p = New-Object System.Windows.Media.MediaPlayer
-		$p.settings.autoStart = $false
-		$p.settings.volume = $Volume
-		$p.settings.setMode('loop', [bool]$Loop)
-		$p.URL = $path
-		$p.controls.play()
-		return $p
-	} catch {
-		# Fallback, falls WMP nicht installiert ist (spielt ohne Schleife)
-		Add-Type -AssemblyName PresentationCore
-		$p = New-Object System.Windows.Media.MediaPlayer
-		$p.Open($path)
-		$p.Volume = $Volume / 100
-		$p.Play()
-		return $p
+	$p = New-Object System.Windows.Media.MediaPlayer
+	if ($Loop) {
+		$p.add_MediaEnded({ param($s, $e) $s.Position = [TimeSpan]::Zero; $s.Play() })
 	}
 	$p.Open([Uri]$path)
 	$p.Volume = $Volume / 100
 	$p.Play()
+	if ($Loop) { $script:LoopPlayer = $p; $script:LoopLastPos = [TimeSpan]::Zero; $script:LoopSince = Get-Date }
 	return $p
 }
 
 function Stop-Music($p) {
-	if ($p) { $p.Stop(); $p.Close() }
+	if ($p) {
+		if ($script:LoopPlayer -eq $p) { $script:LoopPlayer = $null }
+		$p.Stop(); $p.Close()
+	}
 }
 
-###### Vorbereitung: MP3s lokal herunterladen ######
+###### Vorbereitung: MP3s bereitstellen ######
 $MusicDir  = Join-Path $env:USERPROFILE 'ChristmasAttackDemo'   # fester Ablageort, egal von wo das Skript startet
+# Skriptordner (leer, wenn per "iwr ... | iex" gestartet)
+$ScriptDir = $null
+if ($PSScriptRoot) { $ScriptDir = $PSScriptRoot }
+elseif ($MyInvocation.MyCommand.Path) { $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path }
+# Audio-Test auch bei "iwr ... | iex" moeglich:  $env:DEMO_TESTAUDIO = 1
+if ($env:DEMO_TESTAUDIO) { $TestAudio = $true }
 if (-not (Test-Path $MusicDir)) { New-Item -ItemType Directory -Path $MusicDir -Force | Out-Null }
 $BaseUrl   = 'https://github.com/synedra-information-technologies/tmp-public/raw/refs/heads/main'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$ProgressPreference = 'SilentlyContinue'   # macht Invoke-WebRequest in PS 5.1 deutlich schneller
+
+# Echte MP3? (mind. 50 KB und beginnt mit "ID3" oder einem MP3-Frame)
+function Test-Mp3([string]$Path) {
+	if (-not $Path -or -not (Test-Path $Path)) { return $false }
+	$fi = Get-Item $Path
+	if ($fi.Length -lt 50KB) { return $false }
+	$fs = [IO.File]::OpenRead($Path)
+	try { $b = New-Object byte[] 3; [void]$fs.Read($b, 0, 3) } finally { $fs.Close() }
+	return (($b[0] -eq 0x49 -and $b[1] -eq 0x44 -and $b[2] -eq 0x33) -or ($b[0] -eq 0xFF -and ($b[1] -band 0xE0) -eq 0xE0))
+}
+
+$musicProblems = @()
 foreach ($f in 'massive.mp3', 'last.mp3') {
 	$dst = Join-Path $MusicDir $f
-	if (-not (Test-Path $dst)) {
-		try {
-			Write-Host "Lade $f ..."
-			Invoke-WebRequest -Uri "$BaseUrl/$f" -OutFile $dst -UseBasicParsing -ErrorAction Stop
-		} catch {
-			Write-Warning "$f konnte nicht geladen werden - Demo laeuft ohne diese Musik."
+	if (-not (Test-Mp3 $dst)) {
+		Remove-Item $dst -Force -ErrorAction SilentlyContinue
+		$local = $null
+		if ($ScriptDir) { $local = Join-Path $ScriptDir $f }
+		if ($local -and (Test-Mp3 $local)) {
+			Copy-Item $local $dst -Force                     # 1. Wahl: MP3 neben dem Skript
+		} else {
+			try {                                            # 2. Wahl: Download
+				Write-Host "Lade $f ..."
+				Invoke-WebRequest -Uri "$BaseUrl/$f" -OutFile $dst -UseBasicParsing -ErrorAction Stop
+			} catch {}
+			if (-not (Test-Mp3 $dst)) {
+				Remove-Item $dst -Force -ErrorAction SilentlyContinue
+				$musicProblems += $f
+			}
 		}
 	}
+}
+if ($musicProblems) {
+	Write-Warning ("Keine gueltige MP3: {0}" -f ($musicProblems -join ', '))
+	Write-Warning "Bitte die Datei(en) nach $MusicDir oder neben das Skript kopieren."
+	Write-Host "Demo startet in 10 Sekunden ohne diese Musik (Abbruch: Strg+C) ..."
+	Start-Sleep -Seconds 10
+}
+
+###### Nur Audio testen: -TestAudio ######
+if ($TestAudio) {
+	foreach ($f in 'massive.mp3', 'last.mp3') {
+		$path = Join-Path $MusicDir $f
+		Write-Host ""
+		Write-Host "== $f =="
+		if (-not (Test-Path $path)) { Write-Host "   fehlt: $path"; continue }
+		Write-Host ("   Datei: {0}  ({1:N0} KB)" -f $path, ((Get-Item $path).Length / 1KB))
+		$p = New-Object System.Windows.Media.MediaPlayer
+		$script:mediaError = $null
+		$p.add_MediaFailed({ param($s, $e) $script:mediaError = $e.ErrorException.Message })
+		$p.Open([Uri]$path)
+		$p.Volume = $Volume / 100
+		$p.Play()
+		Write-Host "   Spiele 6 Sekunden (Lautstaerke $Volume %) ..."
+		Pause 6
+		if ($script:mediaError) { Write-Host "   FEHLER: $script:mediaError" -ForegroundColor Red }
+		elseif ($p.NaturalDuration.HasTimeSpan) { Write-Host ("   OK, Laenge: {0:mm\:ss}" -f $p.NaturalDuration.TimeSpan) -ForegroundColor Green }
+		else { Write-Host "   Keine Laengeninfo - wenn du nichts gehoert hast, laeuft der Player nicht." -ForegroundColor Yellow }
+		$p.Stop(); $p.Close()
+	}
+	return
 }
 
 $orig = @{ Bg = $Host.UI.RawUI.BackgroundColor; Fg = $Host.UI.RawUI.ForegroundColor }
